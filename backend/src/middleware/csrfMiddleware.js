@@ -6,7 +6,7 @@ const generateCsrfToken = () => {
     const nonce = crypto.randomBytes(32).toString("hex");
 
     const signature = crypto
-        .createHmac("sha256", process.env.JWT_SECRET)
+        .createHmac("sha256", process.env.CSRF_SECRET)
         .update(nonce)
         .digest("hex");
 
@@ -35,7 +35,7 @@ const verifyCsrfToken = (token) => {
     }
 
     const expectedSignature = crypto
-        .createHmac("sha256", process.env.JWT_SECRET)
+        .createHmac("sha256", process.env.CSRF_SECRET)
         .update(nonce)
         .digest("hex");
 
@@ -52,7 +52,7 @@ export const issueCsrfToken = (req, res) => {
     res.cookie("csrfToken", token, {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
         path: "/",
         maxAge: 15 * 60 * 1000,
     });
