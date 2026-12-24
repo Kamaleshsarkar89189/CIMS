@@ -28,7 +28,7 @@ const startServer = async () => {
     await connectDB();
 
     // Start the Express server after successful DB connection
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
         console.log(`Server running on port ${PORT}`);
     });
 };
