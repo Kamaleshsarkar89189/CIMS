@@ -224,7 +224,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-6 text-sm text-muted-foreground sm:flex-row">
-          <p>© {new Date().getFullYear()} Customer Management System.</p>
+          <p>© 2026 CIMS. All rights reserved.</p>
           <p>Secure. Simple. Organized.</p>
         </div>
       </footer>
