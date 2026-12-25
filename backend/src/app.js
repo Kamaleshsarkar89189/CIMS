@@ -11,6 +11,7 @@ import userRoutes from "./routes/userRoutes.js";
 import auditLogRoutes from "./routes/auditLogRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import csrfProtection from "./middleware/csrfMiddleware.js";
+import followUpReminderRoutes from "./routes/followUpReminderRoutes.js";
 import {
     notFound,
     errorHandler,
@@ -60,6 +61,7 @@ app.use("/api/v1/customers", protect, customerRoutes);
 app.use("/api/v1/users", protect, userRoutes);
 app.use("/api/v1/audit-logs", protect, auditLogRoutes);
 app.use("/api/v1/dashboard", protect, dashboardRoutes);
+app.use("/api/v1/follow-up-reminders", followUpReminderRoutes);
 
 // Test API route
 app.get("/", (req, res) => {

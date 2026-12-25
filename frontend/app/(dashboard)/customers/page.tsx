@@ -19,9 +19,12 @@ import {
 import {
   getCustomers,
   deleteCustomer,
-  type Customer,
-  type CustomerPagination,
 } from "@/services/customerService";
+
+import type {
+  Customer,
+  CustomerPagination,
+} from "@/types/customer";
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -217,7 +220,6 @@ export default function CustomersPage() {
                     <th className="px-5 py-3 font-medium">Phone</th>
                     <th className="px-5 py-3 font-medium">Age</th>
                     <th className="px-5 py-3 font-medium">Gender</th>
-                    <th className="px-5 py-3 font-medium">Ward</th>
                     <th className="px-5 py-3 text-right font-medium">
                       Actions
                     </th>
@@ -244,10 +246,6 @@ export default function CustomersPage() {
 
                       <td className="whitespace-nowrap px-5 py-4">
                         {customer.gender ?? "—"}
-                      </td>
-
-                      <td className="px-5 py-4">
-                        {customer.wardNumber ?? "—"}
                       </td>
 
                       <td className="px-5 py-4">

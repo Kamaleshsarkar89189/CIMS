@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   X,
+  CalendarDays,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,6 +29,12 @@ const navigation = [
     href: "/customers",
     icon: Users,
     roles: ["admin", "staff"],
+  },
+  {
+    name: "Follow-ups",
+    href: "/follow-ups",
+    icon: CalendarDays,
+    roles: ["admin"],
   },
   {
     name: "Staff",

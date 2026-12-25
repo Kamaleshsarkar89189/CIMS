@@ -3,25 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-    ArrowLeft,
-    Pencil,
-    User,
-    Phone,
-    MapPin,
-    Calendar,
-    Users,
-    FileText,
-    RefreshCw,
-    AlertCircle,
-} from "lucide-react";
 
-import {
-    getCustomerById,
-    deleteCustomer,
-    type Customer,
-} from "@/services/customerService";
+import { getCustomerById, deleteCustomer } from "@/services/customerService";
+import type { Customer } from "@/types/customer";
+import FollowUpReminderForm from "@/components/follow-ups/FollowUpReminderForm";
 
 export default function CustomerDetailsPage() {
     const params = useParams();
@@ -32,21 +17,28 @@ export default function CustomerDetailsPage() {
     const [customer, setCustomer] = useState<Customer | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [showFollowUpForm, setShowFollowUpForm] = useState(false);
 
     const handleDelete = async () => {
         const confirmed = window.confirm(
-            "Are you sure you want to delete this customer? This action cannot be undone."
+            `Are you sure you want to delete ${customer?.name}? This action cannot be undone.`
         );
 
-        if (!confirmed) return;
+        if (!confirmed || !customer) return;
 
         try {
-            await deleteCustomer(id);
+            await deleteCustomer(customer._id);
+
+            alert("Customer deleted successfully.");
+
             router.push("/customers");
             router.refresh();
-        } catch (error: any) {
+        } catch (err: any) {
+            console.error("Customer deletion error:", err);
+
             alert(
-                error.response?.data?.message || "Failed to delete customer."
+                err.response?.data?.message ||
+                "Unable to delete customer. Please try again."
             );
         }
     };
@@ -55,57 +47,84 @@ export default function CustomerDetailsPage() {
         const fetchCustomer = async () => {
             try {
                 setLoading(true);
-                setError("");
-
                 const data = await getCustomerById(id);
                 setCustomer(data);
             } catch (err) {
-                console.error("Customer details error:", err);
+                console.error("Failed to fetch customer:", err);
                 setError("Unable to load customer details.");
             } finally {
                 setLoading(false);
             }
         };
 
-        if (id) {
-            fetchCustomer();
-        }
+        if (id) fetchCustomer();
     }, [id]);
 
     const formatDate = (date?: string) => {
-        if (!date) return "—";
+        if (!date) return "N/A";
 
-        return new Date(date).toLocaleString("en-IN", {
-            dateStyle: "medium",
-            timeStyle: "short",
+        return new Date(date).toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
         });
     };
 
+    const formatValue = (value?: string | number) => {
+        if (value === undefined || value === null || value === "") {
+            return "N/A";
+        }
+
+        return value;
+    };
+
+    const Section = ({
+        title,
+        children,
+    }: {
+        title: string;
+        children: React.ReactNode;
+    }) => (
+        <section className="rounded-xl border bg-card p-5 shadow-sm">
+            <h2 className="mb-5 text-lg font-semibold">{title}</h2>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {children}
+            </div>
+        </section>
+    );
+
+    const Detail = ({
+        label,
+        value,
+    }: {
+        label: string;
+        value?: string | number;
+    }) => (
+        <div>
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="mt-1 break-words font-medium">
+                {formatValue(value)}
+            </p>
+        </div>
+    );
+
     if (loading) {
         return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center">
-                <RefreshCw size={28} className="animate-spin text-primary" />
-                <p className="mt-3 text-sm text-muted-foreground">
-                    Loading customer details...
-                </p>
+            <div className="p-6 text-center">
+                Loading customer details...
             </div>
         );
     }
 
     if (error || !customer) {
         return (
-            <div className="rounded-xl border border-destructive/30 p-8 text-center">
-                <AlertCircle
-                    size={30}
-                    className="mx-auto text-destructive"
-                />
-                <p className="mt-3 text-sm text-destructive">
+            <div className="p-6">
+                <p className="text-red-500">
                     {error || "Customer not found."}
                 </p>
-
                 <button
                     onClick={() => router.push("/customers")}
-                    className="mt-4 rounded-md border px-4 py-2 text-sm hover:bg-muted"
+                    className="mt-4 rounded-md bg-primary px-4 py-2 text-primary-foreground"
                 >
                     Back to Customers
                 </button>
@@ -114,141 +133,237 @@ export default function CustomerDetailsPage() {
     }
 
     return (
-        <div className="mx-auto max-w-5xl space-y-6">
+        <div className="space-y-6 p-4 sm:p-6">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                    <Link
-                        href="/customers"
-                        className="rounded-lg border p-2 hover:bg-muted"
-                    >
-                        <ArrowLeft size={20} />
-                    </Link>
-
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
-                            Customer Details
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            View complete customer information.
-                        </p>
-                    </div>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold">
+                        Customer Details
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Complete customer information
+                    </p>
                 </div>
+                {showFollowUpForm && customer && (
+                    <FollowUpReminderForm
+                        customerId={customer._id}
+                        onSuccess={() => {
+                            setShowFollowUpForm(false);
+                            alert("Follow-up reminder scheduled successfully.");
+                        }}
+                        onCancel={() => setShowFollowUpForm(false)}
+                    />
+                )}
 
-                <Link
-                    href={`/customers/${customer._id}/edit`}
-                    className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-                >
-                    <Pencil size={16} />
-                    Edit Customer
-                </Link>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => router.push("/customers")}
+                        className="rounded-md border px-4 py-2 text-sm"
+                    >
+                        Back
+                    </button>
+
+                    <button
+                        onClick={() =>
+                            router.push(`/customers/${customer._id}/edit`)
+                        }
+                        className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
+                    >
+                        Edit Customer
+                    </button>
+                </div>
             </div>
 
             {/* Customer Profile */}
-            <div className="rounded-xl border bg-card p-6">
-                <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <User size={32} />
+            <div className="flex flex-col items-center gap-4 rounded-xl border bg-card p-6 sm:flex-row">
+                {customer.profileImage?.url ? (
+                    <img
+                        src={customer.profileImage.url}
+                        alt={customer.name}
+                        className="h-28 w-28 rounded-full border object-cover"
+                    />
+                ) : (
+                    <div className="flex h-28 w-28 items-center justify-center rounded-full bg-muted text-3xl font-bold">
+                        {customer.name.charAt(0).toUpperCase()}
                     </div>
+                )}
 
-                    <div>
-                        <h2 className="text-xl font-bold">
-                            {customer.name}
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                            Customer ID: {customer._id}
-                        </p>
-                    </div>
+                <div className="text-center sm:text-left">
+                    <h2 className="text-xl font-bold">
+                        {customer.name}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                        {customer.phone}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Customer ID: {customer._id}
+                    </p>
                 </div>
             </div>
 
             {/* Personal Information */}
-            <div className="rounded-xl border bg-card p-6">
-                <div className="mb-5 flex items-center gap-2">
-                    <User size={20} className="text-primary" />
-                    <h2 className="font-semibold">Personal Information</h2>
-                </div>
+            <Section title="Personal Information">
+                <Detail label="Customer Name" value={customer.name} />
+                <Detail label="Father Name" value={customer.fatherName} />
+                <Detail label="Phone Number" value={customer.phone} />
+                <Detail label="Age" value={customer.age} />
+                <Detail label="Gender" value={customer.gender} />
+                <Detail label="Address" value={customer.address} />
+                <Detail label="Place" value={customer.place} />
+                <Detail label="Notes" value={customer.notes} />
+            </Section>
 
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    <Info label="Full Name" value={customer.name} />
-                    <Info label="Age" value={customer.age} />
-                    <Info label="Gender" value={customer.gender} />
-                </div>
-            </div>
+            {/* Showroom and Sale */}
+            <Section title="Showroom and Sale Information">
+                <Detail label="Showroom Name" value={customer.showroomName} />
+                <Detail
+                    label="Sale Date"
+                    value={formatDate(customer.saleDate)}
+                />
+            </Section>
 
-            {/* Contact Information */}
-            <div className="rounded-xl border bg-card p-6">
-                <div className="mb-5 flex items-center gap-2">
-                    <Phone size={20} className="text-primary" />
-                    <h2 className="font-semibold">Contact Information</h2>
-                </div>
+            {/* Vehicle and Agreement */}
+            <Section title="Vehicle and Agreement Information">
+                <Detail
+                    label="Agreement Number"
+                    value={customer.agreementNumber}
+                />
+                <Detail label="Applicant ID / Lead ID" value={customer.applicantId} />
+                <Detail label="Model" value={customer.model} />
+                <Detail label="DI Amount" value={customer.diAmount} />
+            </Section>
 
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <Info label="Phone Number" value={customer.phone} />
-                    <Info label="Place" value={customer.place} />
-                    <Info label="Ward Number" value={customer.wardNumber} />
-                    <Info label="Full Address" value={customer.address} />
-                </div>
-            </div>
+            {/* EMI Details */}
+            <Section title="EMI Details">
+                <Detail
+                    label="EMI Amount"
+                    value={customer.emiDetails?.amount}
+                />
+                <Detail
+                    label="Starting Date"
+                    value={formatDate(customer.emiDetails?.startingDate)}
+                />
+                <Detail
+                    label="Ending Date"
+                    value={formatDate(customer.emiDetails?.endingDate)}
+                />
+            </Section>
 
-            {/* Notes */}
-            <div className="rounded-xl border bg-card p-6">
-                <div className="mb-5 flex items-center gap-2">
-                    <FileText size={20} className="text-primary" />
-                    <h2 className="font-semibold">Additional Notes</h2>
-                </div>
+            {/* Reference Contacts */}
+            <Section title="Reference Contacts">
+                {customer.referenceContacts?.length ? (
+                    customer.referenceContacts.map((reference, index) => (
+                        <div
+                            key={index}
+                            className="rounded-lg border p-3"
+                        >
+                            <p className="mb-2 text-sm font-semibold">
+                                Reference {index + 1}
+                            </p>
+                            <Detail
+                                label="Name"
+                                value={reference.name}
+                            />
+                            <Detail
+                                label="Phone"
+                                value={reference.phone}
+                            />
+                        </div>
+                    ))
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        No reference contacts available.
+                    </p>
+                )}
+            </Section>
 
-                <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-                    {customer.notes || "No additional notes available."}
-                </p>
-            </div>
+            {/* RC Information */}
+            <Section title="RC Information">
+                <Detail label="RC Number" value={customer.rcNumber} />
+
+                {customer.rcImage?.url && (
+                    <div className="sm:col-span-2">
+                        <p className="mb-2 text-sm text-muted-foreground">
+                            RC Image
+                        </p>
+                        <a
+                            href={customer.rcImage.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <img
+                                src={customer.rcImage.url}
+                                alt="RC Document"
+                                className="max-h-72 rounded-lg border object-contain"
+                            />
+                        </a>
+                    </div>
+                )}
+            </Section>
+
+            {/* Loan Details */}
+            <Section title="Loan Details">
+                <Detail label="ORP" value={customer.loanDetails?.orp} />
+                <Detail label="MR" value={customer.loanDetails?.mr} />
+                <Detail
+                    label="System Charges"
+                    value={customer.loanDetails?.systemCharges}
+                />
+                <Detail
+                    label="Loan Amount"
+                    value={customer.loanDetails?.loanAmount}
+                />
+                <Detail label="LTV" value={customer.loanDetails?.ltv} />
+                <Detail
+                    label="Flat Rate of Interest"
+                    value={customer.loanDetails?.flatRateOfInterest}
+                />
+                <Detail
+                    label="Customer IRR"
+                    value={customer.loanDetails?.customerIRR}
+                />
+                <Detail label="DP" value={customer.loanDetails?.dp} />
+                <Detail label="PAN" value={customer.loanDetails?.pan} />
+                <Detail
+                    label="PAY OUT"
+                    value={customer.loanDetails?.payout}
+                />
+            </Section>
+
+            {/* Bank Details */}
+            <Section title="Bank Details">
+                <Detail
+                    label="Bank Name"
+                    value={customer.bankDetails?.bankName}
+                />
+                <Detail
+                    label="IFSC Code"
+                    value={customer.bankDetails?.ifscCode}
+                />
+            </Section>
 
             {/* Record Information */}
-            <div className="rounded-xl border bg-card p-6">
-                <div className="mb-5 flex items-center gap-2">
-                    <Calendar size={20} className="text-primary" />
-                    <h2 className="font-semibold">Record Information</h2>
-                </div>
-
-                <div className="grid gap-5 sm:grid-cols-2">
-                    <Info
-                        label="Created At"
-                        value={formatDate(customer.createdAt)}
-                    />
-                    <Info
-                        label="Last Updated"
-                        value={formatDate(customer.updatedAt)}
-                    />
-                </div>
+            <Section title="Record Information">
+                <Detail
+                    label="Created At"
+                    value={formatDate(customer.createdAt)}
+                />
+                <Detail
+                    label="Last Updated"
+                    value={formatDate(customer.updatedAt)}
+                />
+            </Section>
+            {/* Delete Customer */}
+            <div className="flex justify-end rounded-xl border bg-card p-5">
+                <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="rounded-md bg-destructive px-5 py-2.5 text-sm font-medium text-white hover:opacity-90"
+                >
+                    Delete Customer
+                </button>
             </div>
-            <button
-                type="button"
-                onClick={handleDelete}
-                className="rounded-md bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700"
-            >
-                Delete Customer
-            </button>
         </div>
-    );
-}
-
-function Info({
-    label,
-    value,
-}: {
-    label: string;
-    value?: string | number;
-}) {
-    return (
-        <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground">
-                {label}
-            </p>
-            <p className="break-words text-sm font-medium">
-                {value !== undefined && value !== null && value !== ""
-                    ? value
-                    : "—"}
-            </p>
-        </div>
+        
     );
 }
