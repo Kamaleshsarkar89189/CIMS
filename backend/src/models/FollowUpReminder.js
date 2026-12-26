@@ -6,8 +6,24 @@ const followUpReminderSchema = new mongoose.Schema(
         customerId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Customer",
-            required: true,
+            required: false,
+            default: null,
             index: true,
+        },
+        customerName: {
+            type: String,
+            required: function () {
+                return !this.customerId;
+            },
+            trim: true,
+        },
+
+        customerPhone: {
+            type: String,
+            required: function () {
+                return !this.customerId;
+            },
+            trim: true,
         },
 
         reminderDate: {

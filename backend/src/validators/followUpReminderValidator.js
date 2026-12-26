@@ -22,7 +22,21 @@ export const createFollowUpReminderSchema = z.object({
     body: z.object({
         customerId: z
             .string()
-            .regex(/^[0-9a-fA-F]{24}$/, "Invalid customer ID"),
+            .regex(/^[0-9a-fA-F]{24}$/, "Invalid customer ID")
+            .optional()
+            .or(z.literal("")),
+
+        customerName: z
+            .string()
+            .trim()
+            .min(2, "Customer name must be at least 2 characters")
+            .max(100, "Customer name cannot exceed 100 characters"),
+
+        customerPhone: z
+            .string()
+            .trim()
+            .min(10, "Phone number must be at least 10 characters")
+            .max(15, "Phone number cannot exceed 15 characters"),
 
         reminderDate: reminderDateSchema,
 

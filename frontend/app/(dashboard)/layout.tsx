@@ -13,9 +13,11 @@ import {
   Menu,
   X,
   CalendarDays,
+  Bell,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { getUnreadNotificationCount } from "@/services/notificationService";
 
 const navigation = [
   {
@@ -34,6 +36,12 @@ const navigation = [
     name: "Follow-ups",
     href: "/follow-ups",
     icon: CalendarDays,
+    roles: ["admin"],
+  },
+  {
+    name: "Notifications",
+    href: "/notifications",
+    icon: Bell,
     roles: ["admin"],
   },
   {
@@ -59,6 +67,26 @@ function DashboardLayoutContent({
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+
+    const fetchUnreadCount = async () => {
+      try {
+        const count = await getUnreadNotificationCount();
+        setUnreadCount(count);
+      } catch (error) {
+        console.error("Failed to fetch unread notification count:", error);
+      }
+    };
+
+    fetchUnreadCount();
+
+    const interval = setInterval(fetchUnreadCount, 60000);
+
+    return () => clearInterval(interval);
+  }, [user?.role]);
 
   // Redirect unauthenticated users
   useEffect(() => {
@@ -119,7 +147,13 @@ function DashboardLayoutContent({
                   }`}
               >
                 <Icon size={18} />
-                {item.name}
+                <span className="flex-1">{item.name}</span>
+
+                {item.href === "/notifications" && unreadCount > 0 && (
+                  <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -193,7 +227,13 @@ function DashboardLayoutContent({
                       }`}
                   >
                     <Icon size={18} />
-                    {item.name}
+                    <span className="flex-1">{item.name}</span>
+
+                    {item.href === "/notifications" && unreadCount > 0 && (
+                      <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
                   </Link>
                 );
               })}

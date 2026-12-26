@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -24,6 +25,20 @@ export default function EditFollowUpReminderForm({
     const [note, setNote] = useState(reminder.note || "");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+
+    const customerName =
+        reminder.customerName ||
+        reminder.customerId?.name ||
+        "Unknown contact";
+
+    const customerPhone =
+        reminder.customerPhone ||
+        reminder.customerId?.phone ||
+        "Not available";
+
+    const contactType = reminder.customerId
+        ? "Existing Customer"
+        : "New Person";
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -59,18 +74,46 @@ export default function EditFollowUpReminderForm({
 
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-                <label className="mb-2 block text-sm font-medium">
-                    Customer
-                </label>
+            {/* Contact Information */}
+            <div className="space-y-3 rounded-lg border p-4">
+                <div>
+                    <label className="mb-2 block text-sm font-medium">
+                        Contact Name
+                    </label>
 
-                <input
-                    value={reminder.customerId?.name || "Customer unavailable"}
-                    disabled
-                    className="w-full rounded-md border bg-muted px-3 py-2 text-sm"
-                />
+                    <input
+                        value={customerName}
+                        disabled
+                        className="w-full rounded-md border bg-muted px-3 py-2 text-sm"
+                    />
+                </div>
+
+                <div>
+                    <label className="mb-2 block text-sm font-medium">
+                        Phone Number
+                    </label>
+
+                    <input
+                        value={customerPhone}
+                        disabled
+                        className="w-full rounded-md border bg-muted px-3 py-2 text-sm"
+                    />
+                </div>
+
+                <div>
+                    <label className="mb-2 block text-sm font-medium">
+                        Contact Type
+                    </label>
+
+                    <input
+                        value={contactType}
+                        disabled
+                        className="w-full rounded-md border bg-muted px-3 py-2 text-sm"
+                    />
+                </div>
             </div>
 
+            {/* Reminder Date */}
             <div>
                 <label className="mb-2 block text-sm font-medium">
                     Follow-up Date *
@@ -85,6 +128,7 @@ export default function EditFollowUpReminderForm({
                 />
             </div>
 
+            {/* Reminder Note */}
             <div>
                 <label className="mb-2 block text-sm font-medium">
                     Reminder Note

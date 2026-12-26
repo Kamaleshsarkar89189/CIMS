@@ -191,8 +191,9 @@ export default function FollowUpsPage() {
                     <table className="w-full text-left text-sm">
                         <thead className="border-b bg-muted/50">
                             <tr>
-                                <th className="px-4 py-3 font-semibold">Customer</th>
+                                <th className="px-4 py-3 font-semibold">Contact Name</th>
                                 <th className="px-4 py-3 font-semibold">Phone</th>
+                                <th className="px-4 py-3 font-semibold">Contact Type</th>
                                 <th className="px-4 py-3 font-semibold">Reminder Date</th>
                                 <th className="px-4 py-3 font-semibold">Note</th>
                                 <th className="px-4 py-3 font-semibold">Status</th>
@@ -204,13 +205,13 @@ export default function FollowUpsPage() {
                         <tbody className="divide-y">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                                    <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                                         Loading reminders...
                                     </td>
                                 </tr>
                             ) : reminders.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="px-4 py-12 text-center text-muted-foreground">
+                                    <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                                         <CalendarDays className="mx-auto mb-2" size={28} />
                                         No follow-up reminders found.
                                     </td>
@@ -219,13 +220,24 @@ export default function FollowUpsPage() {
                                 reminders.map((reminder) => (
                                     <tr key={reminder._id} className="hover:bg-muted/30">
                                         <td className="px-4 py-3 font-medium">
-                                            {reminder.customerId?.name || "Customer unavailable"}
+                                            {reminder.customerName || reminder.customerId?.name || "Unknown"}
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            {reminder.customerId?.phone || "—"}
+                                            {reminder.customerPhone || reminder.customerId?.phone || "—"}
                                         </td>
 
+                                        <td className="px-4 py-3">
+                                            {reminder.customerId ? (
+                                                <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
+                                                    Existing Customer
+                                                </span>
+                                            ) : (
+                                                <span className="rounded-full bg-purple-100 px-2.5 py-1 text-xs font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-400">
+                                                    New Person
+                                                </span>
+                                            )}
+                                        </td>
                                         <td className="px-4 py-3 whitespace-nowrap">
                                             {formatDate(reminder.reminderDate)}
                                         </td>
@@ -266,16 +278,18 @@ export default function FollowUpsPage() {
                                                         <Pencil size={16} />
                                                     </button>
                                                 )}
-                                                <button
-                                                    type="button"
-                                                    title="View customer"
-                                                    onClick={() =>
-                                                        router.push(`/customers/${reminder.customerId?._id}`)
-                                                    }
-                                                    className="rounded-md border p-2 hover:bg-muted"
-                                                >
-                                                    <Eye size={16} />
-                                                </button>
+                                                {reminder.customerId && (
+                                                    <button
+                                                        type="button"
+                                                        title="View customer"
+                                                        onClick={() =>
+                                                            router.push(`/customers/${reminder.customerId!._id}`)
+                                                        }
+                                                        className="rounded-md border p-2 hover:bg-muted"
+                                                    >
+                                                        <Eye size={16} />
+                                                    </button>
+                                                )}
 
                                                 {reminder.status === "pending" && (
                                                     <>

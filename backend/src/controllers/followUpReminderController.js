@@ -16,25 +16,43 @@ const convertToKolkataDate = (dateString) => {
 };
 
 // CREATE FOLLOW-UP REMINDER
+
 export const createFollowUpReminder = async (req, res) => {
     let session;
 
     try {
         const {
             customerId,
+            customerName,
+            customerPhone,
             reminderDate,
             note,
         } = req.validated.body;
 
-        // Check whether customer exists.
-        const customer = await Customer.findById(customerId);
+        let customer = null;
+        let finalCustomerName = customerName;
+        let finalCustomerPhone = customerPhone;
+        let finalCustomerId = null;
 
-        if (!customer) {
-            return res.status(404).json({
-                success: false,
-                message: "Customer not found.",
-            });
+        // Case 1: Existing customer selected.
+        if (customerId) {
+            customer = await Customer.findById(customerId);
+
+            if (!customer) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Customer not found.",
+                });
+            }
+
+            // Use actual database details.
+            finalCustomerId = customer._id;
+            finalCustomerName = customer.name;
+            finalCustomerPhone = customer.phone;
         }
+
+        // Case 2: New person manually entered.
+        // No Customer document is created.
 
         // Convert selected date into Kolkata midnight.
         const scheduledDate = convertToKolkataDate(reminderDate);
@@ -47,7 +65,9 @@ export const createFollowUpReminder = async (req, res) => {
             const [createdReminder] = await FollowUpReminder.create(
                 [
                     {
-                        customerId,
+                        customerId: finalCustomerId,
+                        customerName: finalCustomerName,
+                        customerPhone: finalCustomerPhone,
                         reminderDate: scheduledDate,
                         note: note || "",
                         createdBy: req.user.id,
@@ -64,9 +84,11 @@ export const createFollowUpReminder = async (req, res) => {
                     {
                         user: req.user.id,
                         action: "FOLLOW_UP_CREATED",
-                        customer: customer._id,
-                        description: `Follow-up reminder created for customer "${customer.name}".`,
+                        ...(finalCustomerId && { customer: finalCustomerId }),
+                        description: `Follow-up reminder created for ${customer ? "customer" : "new person"} "${finalCustomerName}".`,
                         changes: {
+                            customerName: finalCustomerName,
+                            customerPhone: finalCustomerPhone,
                             reminderDate,
                             note: note || "",
                         },
@@ -101,7 +123,9 @@ export const createFollowUpReminder = async (req, res) => {
 };
 
 
+
 // GET ALL FOLLOW-UP REMINDERS
+
 export const getAllFollowUpReminders = async (req, res) => {
     try {
         const {
@@ -132,11 +156,29 @@ export const getAllFollowUpReminders = async (req, res) => {
             FollowUpReminder.countDocuments(filter),
         ]);
 
+        // Normalize customer information for both reminder types.
+        const formattedReminders = reminders.map((reminder) => ({
+            ...reminder,
+
+            customerName:
+                reminder.customerName ||
+                reminder.customerId?.name ||
+                "Unknown",
+
+            customerPhone:
+                reminder.customerPhone ||
+                reminder.customerId?.phone ||
+                "",
+
+            customerProfileImage:
+                reminder.customerId?.profileImage || null,
+        }));
+
         return res.status(200).json({
             success: true,
             message: "Follow-up reminders retrieved successfully.",
             data: {
-                reminders,
+                reminders: formattedReminders,
                 pagination: {
                     currentPage: page,
                     totalPages: Math.ceil(totalReminders / limit),
@@ -410,8 +452,9 @@ export const cancelFollowUpReminder = async (req, res) => {
 };
 
 // SEND DUE FOLLOW-UP REMINDER EMAILS
+
 export const sendDueFollowUpReminders = async (req, res) => {
-    const LOCK_TIMEOUT = 10 * 60 * 1000; // 10 minutes
+    const LOCK_TIMEOUT = 10 * 60 * 1000;
     const now = new Date();
 
     try {
@@ -423,7 +466,7 @@ export const sendDueFollowUpReminders = async (req, res) => {
             timeZone: "Asia/Kolkata",
         }).format(now);
 
-        const [hour, minute] = kolkataTime.split(":").map(Number);
+        const [hour] = kolkataTime.split(":").map(Number);
 
         if (hour < 9) {
             return res.status(200).json({
@@ -435,12 +478,9 @@ export const sendDueFollowUpReminders = async (req, res) => {
         const results = {
             sent: 0,
             failed: 0,
-            skipped: 0,
         };
 
-        // Process reminders one at a time.
         while (true) {
-            // Atomically claim one due reminder.
             const reminder = await FollowUpReminder.findOneAndUpdate(
                 {
                     status: "pending",
@@ -466,18 +506,26 @@ export const sendDueFollowUpReminders = async (req, res) => {
                 }
             ).populate("customerId", "name phone");
 
-            if (!reminder) {
-                break;
-            }
+            if (!reminder) break;
 
             try {
                 await sendFollowUpReminderEmail(reminder);
 
-                reminder.notificationSent = true;
-                reminder.notificationSentAt = new Date();
-                reminder.notificationProcessingAt = null;
-
-                await reminder.save();
+                await FollowUpReminder.updateOne(
+                    {
+                        _id: reminder._id,
+                        notificationProcessingAt: {
+                            $ne: null,
+                        },
+                    },
+                    {
+                        $set: {
+                            notificationSent: true,
+                            notificationSentAt: new Date(),
+                            notificationProcessingAt: null,
+                        },
+                    }
+                );
 
                 results.sent++;
             } catch (emailError) {
@@ -486,8 +534,14 @@ export const sendDueFollowUpReminders = async (req, res) => {
                     emailError
                 );
 
-                reminder.notificationProcessingAt = null;
-                await reminder.save();
+                await FollowUpReminder.updateOne(
+                    { _id: reminder._id },
+                    {
+                        $set: {
+                            notificationProcessingAt: null,
+                        },
+                    }
+                );
 
                 results.failed++;
             }
