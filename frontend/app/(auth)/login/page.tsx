@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Loader2, LockKeyhole, Users } from "lucide-react";
-
 import { useAuth } from "@/contexts/AuthContext";
+import Link from "next/link";
 import {
   loginSchema,
   type LoginFormValues,
@@ -43,13 +43,22 @@ export default function LoginPage() {
     },
   });
 
+
   const onSubmit = async (values: LoginFormValues) => {
     try {
       setErrorMessage("");
 
-      await login(values);
+      // Authenticate email and password
+      const challengeId = await login(values);
 
-      router.replace("/dashboard");
+      // Store temporary login challenge
+      sessionStorage.setItem(
+        "cimsLoginChallenge",
+        challengeId
+      );
+
+      // Navigate to OTP verification
+      router.push("/verify-login");
     } catch (error: unknown) {
       if (
         typeof error === "object" &&
@@ -67,13 +76,15 @@ export default function LoginPage() {
         ).response;
 
         setErrorMessage(
-          response?.data?.message || "Invalid email or password."
+          response?.data?.message ||
+          "Invalid email or password."
         );
       } else {
         setErrorMessage("Unable to connect to the server.");
       }
     }
   };
+
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-10">
@@ -162,6 +173,15 @@ export default function LoginPage() {
                     {errors.password.message}
                   </p>
                 )}
+              </div>
+
+              <div className="flex justify-end">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm font-medium text-primary hover:underline"
+                >
+                  Forgot password?
+                </Link>
               </div>
 
               {errorMessage && (

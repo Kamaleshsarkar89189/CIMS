@@ -43,6 +43,12 @@ const userSchema = new mongoose.Schema(
             default: true,
         },
 
+
+        tokenVersion: {
+            type: Number,
+            default: 0,
+        },
+
         lastLogin: {
             type: Date,
             default: null,

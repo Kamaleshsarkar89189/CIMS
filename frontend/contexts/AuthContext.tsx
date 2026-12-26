@@ -12,6 +12,7 @@ import {
 
 import {
     loginUser,
+    verifyLoginOtp,
     logoutUser,
     getCurrentUser,
     type AuthUser,
@@ -21,7 +22,8 @@ import {
 interface AuthContextType {
     user: AuthUser | null;
     loading: boolean;
-    login: (credentials: LoginCredentials) => Promise<void>;
+    login: (credentials: LoginCredentials) => Promise<string>;
+    verifyOtp: (challengeId: string, otp: string) => Promise<void>;
     logout: () => Promise<void>;
     refreshUser: () => Promise<void>;
 }
@@ -54,9 +56,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         initializeAuth();
     }, [refreshUser]);
 
-    // Login
-    const login = async (credentials: LoginCredentials) => {
+    // Step 1: Login and request OTP
+    const login = async (
+        credentials: LoginCredentials
+    ): Promise<string> => {
         const response = await loginUser(credentials);
+
+        return response.data.challengeId;
+    };
+
+    // Step 2: Verify OTP and authenticate user
+    const verifyOtp = async (
+        challengeId: string,
+        otp: string
+    ) => {
+        const response = await verifyLoginOtp(challengeId, otp);
+
         setUser(response.data.user);
     };
 
@@ -75,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 user,
                 loading,
                 login,
+                verifyOtp,
                 logout,
                 refreshUser,
             }}

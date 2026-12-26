@@ -74,3 +74,60 @@ export const sendFollowUpReminderEmail = async (reminder) => {
 
     return data;
 };
+
+
+
+export const sendOtpEmail = async (email, otp, purpose) => {
+    const isLogin = purpose === "login";
+
+    const subject = isLogin
+        ? "CIMS Login Verification Code"
+        : "CIMS Password Reset Verification Code";
+
+    const heading = isLogin
+        ? "Verify Your Login"
+        : "Reset Your Password";
+
+    const description = isLogin
+        ? "Use the following OTP to complete your CIMS login."
+        : "Use the following OTP to verify your password reset request.";
+
+    const { data, error } = await resend.emails.send({
+        from: process.env.EMAIL_FROM,
+        to: email,
+        subject,
+        html: `
+            <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <h2>${heading}</h2>
+
+                <p>${description}</p>
+
+                <div style="
+                    font-size: 32px;
+                    font-weight: bold;
+                    letter-spacing: 8px;
+                    padding: 20px;
+                    background: #f3f4f6;
+                    text-align: center;
+                    border-radius: 8px;
+                ">
+                    ${otp}
+                </div>
+
+                <p>This OTP expires in 5 minutes.</p>
+
+                <p>Never share this code with anyone.</p>
+
+                <p>If you did not request this code, you can ignore this email.</p>
+            </div>
+        `,
+    });
+
+    if (error) {
+        throw new Error(
+            error.message || "Failed to send OTP email."
+        );
+    }
+
+    return data;
+};
